@@ -1,0 +1,47 @@
+name: Build ROM do Legado de Santarém
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+jobs:
+  build:
+    name: Compilar GBA ROM
+    runs-on: ubuntu-latest
+    container:
+      image: devkitpro/devkitarm:latest
+
+    steps:
+      - name: 📥 Baixar código do repositório
+        uses: actions/checkout@v4
+
+      - name: 🔍 Verificar estrutura de arquivos
+        run: |
+          echo "=== Listando arquivos ==="
+          ls -la
+          echo "=== Verificando Makefile ==="
+          test -f Makefile && echo "✅ Makefile encontrado" || { echo "❌ ERRO: Makefile não encontrado na raiz!"; exit 1; }
+          echo "=== Verificando src/main.c ==="
+          test -f src/main.c && echo "✅ src/main.c encontrado" || { echo "❌ ERRO: src/main.c não encontrado!"; exit 1; }
+
+      - name: 🔨 Compilar a ROM
+        run: make clean all
+
+      - name: 📦 Preparar artefato
+        run: |
+          mkdir -p output
+          if ls *.gba 1> /dev/null 2>&1; then
+            cp *.gba output/
+            echo "✅ ROM copiada com sucesso"
+          else
+            echo "⚠️  Nenhum arquivo .gba encontrado — verifique o nome no Makefile"
+            ls -la
+          fi
+
+      - name: 💾 Disponibilizar ROM para download
+        uses: actions/upload-artifact@v4
+        with:
+          name: Legado_de_Santarem_GBA
+          path: output/
+          
